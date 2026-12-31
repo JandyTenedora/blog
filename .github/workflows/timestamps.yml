@@ -1,0 +1,51 @@
+name: OpenTimestamps proofs
+
+# Stamps new or changed posts on push, and upgrades pending proofs to
+# full Bitcoin attestations once a day (they confirm a few hours after stamping).
+on:
+  push:
+    branches: ["main"]
+    paths: ["content/**"]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: timestamps
+  cancel-in-progress: false
+
+jobs:
+  timestamp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenTimestamps client
+        run: pip install opentimestamps-client
+
+      - name: Stamp and upgrade
+        run: ./scripts/timestamp.sh
+
+      - name: Commit proofs
+        run: |
+          git add timestamps
+          if git diff --cached --quiet; then
+            echo "No proof changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(timestamps): update OpenTimestamps proofs"
+          git pull --rebase origin main
+          git push origin HEAD:main

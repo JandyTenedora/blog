@@ -72,3 +72,13 @@ hugo --minify --baseURL "${BASE_URL/#http:/https:}/"
 ### Hugo minifier drops attribute quotes
 `hugo --minify` outputs `href=/path` instead of `href="/path"`. Any grep or regex checking HTML attributes must use optional quotes: `(href|src)="?(/...)` not `(href|src)="(/...)"`.
 
+
+## Proof of authorship (OpenTimestamps)
+
+Every post in `content/` has an [OpenTimestamps](https://opentimestamps.org) proof in `timestamps/`, at the same path with `.ots` added (for example `content/general/types-are-a-lie.md` → `timestamps/general/types-are-a-lie.md.ots`). Each proof shows that the post's exact bytes existed no later than the Bitcoin block that confirms it.
+
+- `scripts/timestamp.sh` stamps new or changed posts and upgrades pending proofs. Only SHA-256 hashes leave the machine.
+- `.github/workflows/timestamps.yml` runs it on every push that changes `content/`, and daily to finish pending proofs (they confirm a few hours after stamping).
+- Editing a post creates a new proof. Earlier proofs stay in git history alongside the matching version of the post.
+
+To verify a post, drop the `.md` and its `.ots` onto [opentimestamps.org](https://opentimestamps.org), or run `ots verify -f content/<post>.md timestamps/<post>.md.ots`.
